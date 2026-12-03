@@ -151,6 +151,12 @@ table.grid tr:hover td {
   background: rgb(187 229 228 / 18%);
   border-radius: 4px;
 }
+/* Explainer scenes: keep SVG labels legible when the 640-unit stage shrinks on phones. */
+@media (max-width: 640px) {
+  svg.scene text {
+    font-size: 19px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

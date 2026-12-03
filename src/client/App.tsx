@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Workspace } from "../engine/types";
 import { api, getActor, setActor } from "./api";
+import { LangToggle, useI18n } from "./i18n";
 import { useWs, WorkspaceProvider } from "./store";
 import { Badge, Btn, Field, Modal } from "./ui";
 import { BaselineView } from "./views/Baseline";
+import { ExplainerView } from "./views/Explainer";
 import { GovernanceView } from "./views/Governance";
 import { LockInView } from "./views/LockIn";
 import { OverviewView } from "./views/Overview";
@@ -14,6 +16,7 @@ import { StressView } from "./views/Stress";
 import { TippingView } from "./views/Tipping";
 
 const NAV = [
+  { id: "explainer", label: "How KAIROS works", n: "▶" },
   { id: "overview", label: "Cockpit", n: "00" },
   { id: "baseline", label: "Baseline & Assumptions", n: "01" },
   { id: "tipping", label: "Tipping Points & Lead Time", n: "02" },
@@ -32,6 +35,7 @@ interface Toast {
 }
 
 export function App() {
+  const { t } = useI18n();
   const [list, setList] = useState<{ id: string; name: string }[]>([]);
   const [current, setCurrent] = useState<Workspace | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -81,12 +85,12 @@ export function App() {
         const pick = l.find((x) => x.id === saved)?.id ?? l[0]?.id;
         if (pick) open(pick);
       })
-      .catch((e) => setLoadError(`Cannot reach API: ${e.message}. Is the server running (npm run dev)?`));
+      .catch((e) => setLoadError(e.message));
   }, [refreshList, open]);
 
   return (
     <>
-      {loadError && <div className="p-6 text-breach" role="alert">{loadError}</div>}
+      {loadError && <div className="p-6 text-breach" role="alert">{t.cannotReach(loadError)}</div>}
       {current ? (
         <WorkspaceProvider key={current.id} initial={current} toast={toast}>
           <Shell
@@ -97,12 +101,12 @@ export function App() {
               const ws = await api.create({ mode: "demo" });
               await refreshList();
               open(ws.id);
-              toast("New demo workspace created");
+              toast(t.newDemo);
             }}
           />
         </WorkspaceProvider>
       ) : (
-        !loadError && <div className="p-6 text-dim">Loading workspace…</div>
+        !loadError && <div className="p-6 text-dim">{t.loading}</div>
       )}
       {wizard && (
         <SetupWizard
@@ -130,11 +134,12 @@ export function App() {
 
 function Shell({ list, onOpen, onNew, onCreatedDemo }: { list: { id: string; name: string }[]; onOpen: (id: string) => void; onNew: () => void; onCreatedDemo: () => void }) {
   const { ws, analysis, saveState, lockInSim, setLockInSim, pendingRationale, confirmRationale, cancelRationale } = useWs();
+  const { t } = useI18n();
   const [view, setView] = useState<ViewId>(() => {
     try {
-      return (localStorage.getItem("dapp.view") as ViewId) || "overview";
+      return (localStorage.getItem("dapp.view") as ViewId) || "explainer";
     } catch {
-      return "overview";
+      return "explainer";
     }
   });
   const [actor, setActorState] = useState(getActor());
@@ -161,7 +166,7 @@ function Shell({ list, onOpen, onNew, onCreatedDemo }: { list: { id: string; nam
         <div className="flex h-16 items-center gap-3 border-b border-line px-5">
           <Wordmark />
         </div>
-        <nav aria-label="Modules" className="flex-1 overflow-auto px-2 py-3">
+        <nav aria-label={t.navLabel} className="flex-1 overflow-auto px-2 py-3">
           {NAV.map((n) => (
             <button
               key={n.id}
@@ -170,14 +175,14 @@ function Shell({ list, onOpen, onNew, onCreatedDemo }: { list: { id: string; nam
               className={`mb-0.5 flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] transition ${view === n.id ? "bg-mint/10 font-semibold text-ink" : "text-dim hover:bg-surface-2 hover:text-ink"}`}
             >
               <span className={`num text-[11px] font-semibold ${view === n.id ? "text-mint" : "text-faint"}`}>{n.n}</span>
-              <span className="flex-1">{n.label}</span>
+              <span className="flex-1">{t.nav[n.id]}</span>
               {n.id === "signposts" && fired > 0 && <Badge tone="breach">{fired}</Badge>}
               {n.id === "tipping" && warn > 0 && <Badge tone="warn">{warn}</Badge>}
             </button>
           ))}
         </nav>
         <div className="space-y-3 border-t border-line p-4">
-          <Field label="Workspace">
+          <Field label={t.workspace}>
             <select value={ws.id} onChange={(e) => onOpen(e.target.value)}>
               {list.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -187,12 +192,12 @@ function Shell({ list, onOpen, onNew, onCreatedDemo }: { list: { id: string; nam
             </select>
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Btn onClick={onNew}>+ Blank company</Btn>
+            <Btn onClick={onNew}>{t.blankCompany}</Btn>
             <Btn onClick={onCreatedDemo} kind="ghost">
-              + Demo copy
+              {t.demoCopy}
             </Btn>
           </div>
-          <Field label="Acting as · logged on every change">
+          <Field label={t.actingAs}>
             <input
               value={actor}
               onChange={(e) => {
@@ -205,32 +210,35 @@ function Shell({ list, onOpen, onNew, onCreatedDemo }: { list: { id: string; nam
       </aside>
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-bg/90 px-4 py-2 backdrop-blur sm:px-6">
-          <button aria-label="Open navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)} className="rounded-lg border border-line-strong px-2 py-1 text-ink min-[900px]:hidden">
+          <button aria-label={t.openNav} aria-expanded={navOpen} onClick={() => setNavOpen(true)} className="rounded-lg border border-line-strong px-2 py-1 text-ink min-[900px]:hidden">
             ☰
           </button>
           <div className="min-w-0 flex-1">
             <div className="truncate text-[16px] font-bold tracking-tight">{ws.name}</div>
             <div className="num truncate text-[11px] text-faint">
-              {ws.industry} · AS OF {ws.asOfPeriod} · {ws.horizonQuarters}Q HORIZON
+              {ws.industry} · {t.asOf} {ws.asOfPeriod} · {t.horizon(ws.horizonQuarters)}
             </div>
           </div>
           <div className="order-last flex w-full flex-wrap items-center gap-2 sm:order-none sm:w-auto">
-            {fired > 0 && <Badge tone="breach">{fired} fired</Badge>}
-            {armed > 0 && <Badge tone="warn">{armed} armed</Badge>}
-            {warn > 0 && <Badge tone="warn">{warn} lead-time</Badge>}
+            {fired > 0 && <Badge tone="breach">{t.fired(fired)}</Badge>}
+            {armed > 0 && <Badge tone="warn">{t.armed(armed)}</Badge>}
+            {warn > 0 && <Badge tone="warn">{t.leadTime(warn)}</Badge>}
           </div>
-          <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 ${lockInSim ? "border-locked/60 bg-locked/10" : "border-line-strong"}`} title="Disable transfer stations blocked by active contracts and skill gaps">
+          <LangToggle />
+          <label className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 ${lockInSim ? "border-locked/60 bg-locked/10" : "border-line-strong"}`} title={t.lockInTitle}>
             <input type="checkbox" checked={lockInSim} onChange={(e) => setLockInSim(e.target.checked)} />
             <span className={`label text-[11px] ${lockInSim ? "text-locked" : "text-dim"}`}>
-              Lock-in<span className="hidden sm:inline"> simulation</span>
+              {t.lockIn}
+              <span className="hidden sm:inline">{t.lockInRest}</span>
             </span>
           </label>
           <span className="num hidden text-right text-[11px] uppercase text-faint sm:inline sm:w-[64px]" aria-live="polite">
-            {saveState === "saving" ? "saving…" : saveState === "pending" ? "unsaved" : saveState === "error" ? <span className="text-breach">rejected</span> : "saved"}
+            {saveState === "saving" ? t.saving : saveState === "pending" ? t.unsaved : saveState === "error" ? <span className="text-breach">{t.rejected}</span> : t.saved}
           </span>
         </header>
         <div className="flex-1 overflow-auto">
           <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6">
+            {view === "explainer" && <ExplainerView go={go} />}
             {view === "overview" && <OverviewView go={go} />}
             {view === "baseline" && <BaselineView />}
             {view === "tipping" && <TippingView />}
@@ -249,17 +257,18 @@ function Shell({ list, onOpen, onNew, onCreatedDemo }: { list: { id: string; nam
 
 function RationaleModal({ changes, onConfirm, onCancel }: { changes: { label: string; before: unknown; after: unknown }[]; onConfirm: (r: string) => Promise<void>; onCancel: () => Promise<void> }) {
   const [text, setText] = useState("");
+  const { t } = useI18n();
   return (
-    <Modal title="Governed change — rationale required">
+    <Modal title={t.rationaleTitle}>
       <p className="mb-3 text-[12px] text-dim">
-        These fields encode leadership risk tolerance, value weights, trigger thresholds or the active pathway. The change is logged immutably with your name, a timestamp and this rationale.
+        {t.rationaleIntro}
       </p>
       <table className="grid mb-3">
         <thead>
           <tr>
-            <th>Field</th>
-            <th>Before</th>
-            <th>After</th>
+            <th>{t.field}</th>
+            <th>{t.before}</th>
+            <th>{t.after}</th>
           </tr>
         </thead>
         <tbody>
@@ -272,13 +281,13 @@ function RationaleModal({ changes, onConfirm, onCancel }: { changes: { label: st
           ))}
         </tbody>
       </table>
-      <textarea className="w-full" rows={3} placeholder="Why is this change justified? (min 5 characters)" value={text} onChange={(e) => setText(e.target.value)} autoFocus />
+      <textarea className="w-full" rows={3} placeholder={t.rationalePlaceholder} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
       <div className="mt-3 flex justify-end gap-2">
         <Btn kind="ghost" onClick={onCancel}>
-          Discard change
+          {t.discard}
         </Btn>
         <Btn kind="primary" disabled={text.trim().length < 5} onClick={() => onConfirm(text.trim())}>
-          Log & apply
+          {t.logApply}
         </Btn>
       </div>
     </Modal>
@@ -287,12 +296,13 @@ function RationaleModal({ changes, onConfirm, onCancel }: { changes: { label: st
 
 /** KAIROS wordmark: the decisive moment to act. Coral punctuates, per the Aether Hive guide. */
 function Wordmark() {
+  const { t } = useI18n();
   return (
     <div className="leading-tight">
       <div className="text-[18px] font-extrabold tracking-[-0.02em] text-ink">
         KAIROS<span className="text-breach">.</span>
       </div>
-      <div className="label text-[10px] text-faint">Strategic stress test</div>
+      <div className="label text-[10px] text-faint">{t.tagline}</div>
     </div>
   );
 }

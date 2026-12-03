@@ -13,7 +13,7 @@ Requires Node ≥ 22.13 (for built-in `node:sqlite`).
 ```bash
 npm install
 cp .env.example .env        # optional: add ANTHROPIC_API_KEY to enable AI red-teaming
-npm test                    # 56 unit + integration tests
+npm test                    # 60 unit + integration tests
 npm run dev                 # API on :8787, UI on http://localhost:5173
 ```
 
@@ -21,6 +21,16 @@ Production: `npm run build && npm start` (serves `dist/` from the API on `:8787`
 Reset the demo workspace: `npm run seed:reset`. The ledger and snapshots are append-only, so a reset keeps them.
 
 On first start the database (`./data/dapp.sqlite`) is seeded with **Northwind Analytics (demo)**, a fictional mid-market B2B SaaS company. It has 4 revenue engines, 7 assumptions, 3 lead-time scenarios, 4 pathways, 5 transfer stations, 4 lock-ins, 8 signposts with 10 months of readings, 3 trigger rules (one fired, one armed), 5 correlated uncertainty factors and 2 dissent entries. Use **+ Blank company** for the setup wizard, or import a workspace JSON.
+
+## Interactive explainer
+
+**How KAIROS works** is the first item in the nav. It opens with a hero and a live decision card, then a 60-second player in five chapters: objective, signal, scenario, consequence and action. The player follows one trigger through the platform. In the demo that is T-CTD, from organic click-to-demo decay to the blocked ST-1 exit. It has play/pause, restart, a scrubbable timeline, clickable chapters, speed control and keyboard shortcuts (space, ←/→). With reduced motion on, every scene shows complete.
+
+Every value comes from `src/engine/story.ts`, which reuses the cockpit's engine functions. The scenario controls (decay ×0.5 / observed / ×1.5, and "assume the reopening actions are done") are applied to a cloned workspace. The projection, metro map and verdict recompute from the same state, and your data is never changed. A workspace that lacks the pieces gets an `INSUFFICIENT_DATA` list instead of a story.
+
+## Languages
+
+The EN/DE toggle in the header switches the app shell and the explainer between English and German (`src/client/i18n.tsx`). The choice is kept in `localStorage` (`kairos.lang`); the default follows the browser language. Numbers, percentages and money use the locale's format. Workspace content (names, assumptions, notes) and status codes stay as entered. The module views are English for now.
 
 ## Architecture laws, and how they are enforced
 
