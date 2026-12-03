@@ -1,0 +1,161 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Aether Hive web style guide tokens. The base background #012028 is exact. */
+@theme {
+  --font-sans: "Manrope Variable", "Manrope", "Avenir Next", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --color-bg: #012028;
+  --color-surface: #04242d;
+  --color-surface-2: #062c36;
+  --color-line: rgb(187 229 228 / 14%);
+  --color-line-strong: rgb(187 229 228 / 29%);
+  --color-ink: #eef4f2;
+  --color-soft: #c3d1ce;
+  --color-dim: #9eb8b8; /* guide: --muted */
+  --color-faint: #8aa6a4; /* small-text variant of --headline-muted, keeps AA on cards */
+  --color-headline-muted: #799391;
+  --color-mint: #70c8bc;
+  --color-mint-light: #a3e3d9;
+  --color-nominal: #70c8bc; /* pass */
+  --color-info: #70c8bc; /* primary action / active selection */
+  --color-warn: #ffc479; /* review / approaching threshold */
+  --color-breach: #f96c58; /* breach / block */
+  --color-locked: #aebffc; /* third series: lock-in */
+}
+
+:root {
+  color-scheme: dark;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background-color: var(--color-bg);
+  /* single faint teal glow, upper right */
+  background-image: radial-gradient(900px 520px at 100% -10%, rgb(112 200 188 / 9%), transparent 70%);
+  background-attachment: fixed;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+input,
+select,
+textarea {
+  background: rgb(1 32 40 / 70%);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  color: var(--color-ink);
+  font-size: 13px;
+}
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--color-line-strong);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-mint);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+button:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-mint);
+  outline-offset: 2px;
+}
+input[type="range"] {
+  padding: 0;
+  border: none;
+  background: transparent;
+  accent-color: var(--color-mint);
+}
+input[type="checkbox"] {
+  accent-color: var(--color-mint);
+}
+table.grid {
+  width: 100%;
+  border-collapse: collapse;
+}
+table.grid th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--color-dim);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-line-strong);
+  white-space: nowrap;
+}
+table.grid td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: middle;
+}
+table.grid td.num {
+  white-space: nowrap;
+}
+table.grid tr:hover td {
+  background: rgb(187 229 228 / 4%);
+}
+.md h1 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 8px 0;
+}
+.md h2 {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 18px 0 6px;
+  color: var(--color-mint);
+}
+.md table {
+  border-collapse: collapse;
+  margin: 4px 0;
+}
+.md td,
+.md th {
+  border: 1px solid var(--color-line);
+  padding: 4px 8px;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(187 229 228 / 18%);
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
