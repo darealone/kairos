@@ -9,6 +9,7 @@
     "dev:api": "tsx watch --env-file-if-exists=.env src/server/index.ts",
     "dev:web": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "build:demo": "tsc --noEmit -p tsconfig.json && vite build --mode demo",
     "start": "NODE_ENV=production tsx --env-file-if-exists=.env src/server/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",

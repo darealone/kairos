@@ -3,7 +3,7 @@ import { analyzeWorkspace } from "../../engine/analyze";
 import { DRIVER_LABEL } from "../../engine/economics";
 import { num, signedPct } from "../../engine/format";
 import type { LedgerEvent, Workspace } from "../../engine/types";
-import { api, ApiError, download } from "../api";
+import { api, ApiError, download, IS_DEMO } from "../api";
 import { useWs } from "../store";
 import { Badge, Btn, Empty, Field, Modal, Panel } from "../ui";
 import { MultiIdSelect } from "./Baseline";
@@ -76,7 +76,12 @@ function RedTeamPanel() {
       </div>
       {!llm.configured && (
         <div className="mb-3 rounded border border-line p-2 text-[12px] text-dim">
-          <Badge tone="dim">LLM_NOT_CONFIGURED</Badge> Add <span className="num">ANTHROPIC_API_KEY</span> to <span className="num">.env</span> and restart the API. The model only receives pre-computed numbers, must cite workspace IDs, and uncited critiques are rejected server-side.
+          {IS_DEMO ? (
+            <>The AI red team is off in this online demo. Run KAIROS locally with an API key to use it.</>
+          ) : (
+            <><Badge tone="dim">LLM_NOT_CONFIGURED</Badge> Add <span className="num">ANTHROPIC_API_KEY</span> to <span className="num">.env</span> and restart the API.</>
+          )}{" "}
+          The model only receives pre-computed numbers, must cite workspace IDs, and uncited critiques are rejected server-side.
         </div>
       )}
       {!run ? (

@@ -6,6 +6,8 @@
 
 **Stack:** React 19 + Vite + TypeScript + Tailwind v4 (UI) · Express 5 + Node built-in SQLite (`node:sqlite`) (API/persistence) · Anthropic Claude API (red-team only) · Vitest.
 
+**Live demo:** https://darealone.github.io/kairos/ runs entirely in the browser with fictional data. Changes reset on reload; the AI red team and webhook need the local version.
+
 ## Run it
 
 Requires Node ≥ 22.13 (for built-in `node:sqlite`).
@@ -18,6 +20,7 @@ npm run dev                 # API on :8787, UI on http://localhost:5173
 ```
 
 Production: `npm run build && npm start` (serves `dist/` from the API on `:8787`).
+Static demo: `npm run build:demo` writes `dist-demo/`, with SQLite swapped for an in-memory store (`src/client/demo/`). Pushes to `main` publish it to GitHub Pages.
 Reset the demo workspace: `npm run seed:reset`. The ledger and snapshots are append-only, so a reset keeps them.
 
 On first start the database (`./data/dapp.sqlite`) is seeded with **Northwind Analytics (demo)**, a fictional mid-market B2B SaaS company. It has 4 revenue engines, 7 assumptions, 3 lead-time scenarios, 4 pathways, 5 transfer stations, 4 lock-ins, 8 signposts with 10 months of readings, 3 trigger rules (one fired, one armed), 5 correlated uncertainty factors and 2 dissent entries. Use **+ Blank company** for the setup wizard, or import a workspace JSON.

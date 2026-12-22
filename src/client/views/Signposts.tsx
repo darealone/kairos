@@ -3,7 +3,7 @@ import { importReadingsCsv, readingsToCsv } from "../../engine/csv";
 import { addMonths, money, num, signedPct } from "../../engine/format";
 import { normalizeSeries } from "../../engine/triggers";
 import type { LedgerEvent } from "../../engine/types";
-import { api, ApiError, download } from "../api";
+import { api, ApiError, download, IS_DEMO } from "../api";
 import { Sparkline } from "../charts";
 import { newId, useWs } from "../store";
 import { Badge, Btn, Empty, Field, Modal, NumField, Panel, TextField, C } from "../ui";
@@ -230,32 +230,38 @@ function IngestPanel() {
         <p className="mt-2 text-[11px] text-faint">Columns: signpostId,period,value (period = YYYY-MM).</p>
         {errs.length > 0 && <pre className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap text-[11px] text-breach">{errs.join("\n")}</pre>}
       </Panel>
-      <Panel title="Webhook / REST ingestion (CRM, billing, n8n, Make)">
-        <div className="num break-all text-[11px] text-info">POST {endpoint}</div>
-        <div className="mt-2 flex items-center gap-2 text-[11px]">
-          <span className="text-dim">x-dapp-token:</span>
-          <span className="num">{token ?? "••••••••••••"}</span>
-          <Btn kind="ghost" onClick={() => setToken(token ? null : ws.webhookToken)}>
-            {token ? "hide" : "reveal"}
-          </Btn>
-          <Btn
-            kind="ghost"
-            onClick={async () => {
-              const r = await api.regenerateToken(ws.id);
-              setToken(r.webhookToken);
-              await reload();
-              toast("Webhook token rotated");
-            }}
-          >
-            rotate
-          </Btn>
-        </div>
-        <pre className="num mt-2 overflow-auto rounded bg-bg p-2 text-[10.5px] text-dim">{`curl -X POST ${endpoint} \\
-  -H 'content-type: application/json' \\
-  -H 'x-dapp-token: <token>' \\
-  -H 'x-dapp-source: hubspot' \\
-  -d '{"readings":[{"signpostId":"${ws.signposts[0]?.id ?? "SP-1"}","period":"${addMonths(ws.asOfPeriod, 1)}","value":1.41}]}'`}</pre>
-      </Panel>
+      {IS_DEMO ? (
+        <Panel title="Webhook / REST ingestion (CRM, billing, n8n, Make)">
+          <p className="text-[12px] text-dim">Not available in this online demo, which has no server. Run KAIROS locally to push readings from other tools.</p>
+        </Panel>
+      ) : (
+        <Panel title="Webhook / REST ingestion (CRM, billing, n8n, Make)">
+          <div className="num break-all text-[11px] text-info">POST {endpoint}</div>
+          <div className="mt-2 flex items-center gap-2 text-[11px]">
+            <span className="text-dim">x-dapp-token:</span>
+            <span className="num">{token ?? "••••••••••••"}</span>
+            <Btn kind="ghost" onClick={() => setToken(token ? null : ws.webhookToken)}>
+              {token ? "hide" : "reveal"}
+            </Btn>
+            <Btn
+              kind="ghost"
+              onClick={async () => {
+                const r = await api.regenerateToken(ws.id);
+                setToken(r.webhookToken);
+                await reload();
+                toast("Webhook token rotated");
+              }}
+            >
+              rotate
+            </Btn>
+          </div>
+          <pre className="num mt-2 overflow-auto rounded bg-bg p-2 text-[10.5px] text-dim">{`curl -X POST ${endpoint} \\
+    -H 'content-type: application/json' \\
+    -H 'x-dapp-token: <token>' \\
+    -H 'x-dapp-source: hubspot' \\
+    -d '{"readings":[{"signpostId":"${ws.signposts[0]?.id ?? "SP-1"}","period":"${addMonths(ws.asOfPeriod, 1)}","value":1.41}]}'`}</pre>
+        </Panel>
+      )}
     </div>
   );
 }

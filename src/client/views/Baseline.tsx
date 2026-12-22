@@ -3,7 +3,7 @@ import { importEnginesCsv } from "../../engine/csv";
 import { DRIVER_LABEL, DRIVERS } from "../../engine/economics";
 import { money, num } from "../../engine/format";
 import type { Assumption, DriverKey, RevenueEngine } from "../../engine/types";
-import { api, ApiError, download } from "../api";
+import { api, ApiError, download, IS_DEMO } from "../api";
 import { newId, useWs } from "../store";
 import { Badge, Btn, Empty, Field, NumField, Panel, TextField, C } from "../ui";
 
@@ -339,7 +339,7 @@ function AssumptionsPanel() {
         </>
       }
     >
-      {!llm.configured && <div className="mb-2 text-[11px] text-faint">AI extraction disabled (LLM_NOT_CONFIGURED). Add ANTHROPIC_API_KEY to .env and restart the API.</div>}
+      {!llm.configured && <div className="mb-2 text-[11px] text-faint">{IS_DEMO ? "AI extraction is off in this online demo. Run KAIROS locally with an API key to use it." : "AI extraction disabled (LLM_NOT_CONFIGURED). Add ANTHROPIC_API_KEY to .env and restart the API."}</div>}
       {proposals && (
         <div className="mb-3 rounded border border-locked/40 bg-locked/5 p-2">
           <div className="mb-2 text-[11px] font-semibold text-locked">AI PROPOSALS — evidence-bound; review before accepting ({rejected.length} rejected for missing citations)</div>

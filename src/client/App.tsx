@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Workspace } from "../engine/types";
-import { api, getActor, setActor } from "./api";
+import { api, getActor, IS_DEMO, setActor } from "./api";
 import { LangToggle, useI18n } from "./i18n";
 import { useWs, WorkspaceProvider } from "./store";
 import { Badge, Btn, Field, Modal } from "./ui";
@@ -182,6 +182,7 @@ function Shell({ list, onOpen, onNew, onCreatedDemo }: { list: { id: string; nam
           ))}
         </nav>
         <div className="space-y-3 border-t border-line p-4">
+          {IS_DEMO && <p className="text-[12px] leading-snug text-dim">{t.demoNote}</p>}
           <Field label={t.workspace}>
             <select value={ws.id} onChange={(e) => onOpen(e.target.value)}>
               {list.map((w) => (

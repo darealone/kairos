@@ -6,25 +6,20 @@ import { z } from "zod";
 import { analyzeWorkspace } from "../engine/analyze";
 import { buildBriefJson, buildBriefMarkdown } from "../engine/brief";
 import { governedDiff } from "../engine/governance";
-import { integrityErrors, ReadingInput, WorkspaceSchema } from "../engine/schema";
+import { ReadingInput } from "../engine/schema";
 import { blankWorkspace, demoWorkspace } from "../engine/seed";
 import { runStress } from "../engine/stress";
 import type { SignpostReading, Workspace } from "../engine/types";
 import { scoreStrategies } from "../engine/valueshift";
 import { appendEvent, createSnapshot, getSnapshot, getWorkspace, listEvents, listSnapshots, listWorkspaces, putWorkspace, type DB } from "./db";
 import { extractAssumptions, llmConfigured, LlmNotConfigured, MODEL, runRedTeam } from "./llm";
+import { BlankSetupBody, ClientEvent, ReadingsBody, validate } from "./contracts";
 import { syncTriggerEvents, triggerResets } from "./sync";
+
+export { ensureDemo } from "./seedDemo";
 
 const actorOf = (req: Request) => String(req.header("x-dapp-actor") || "operator").slice(0, 80);
 const nowIso = () => new Date().toISOString();
-
-function validate(ws: unknown): { ok: true; ws: Workspace } | { ok: false; errors: string[] } {
-  const r = WorkspaceSchema.safeParse(ws);
-  if (!r.success) return { ok: false, errors: r.error.issues.slice(0, 30).map((i) => `${i.path.join(".")}: ${i.message}`) };
-  const errs = integrityErrors(r.data);
-  if (errs.length) return { ok: false, errors: errs };
-  return { ok: true, ws: r.data as Workspace };
-}
 
 export function createApp(db: DB, opts: { serveStatic?: string } = {}) {
   const app = express();
@@ -48,9 +43,7 @@ export function createApp(db: DB, opts: { serveStatic?: string } = {}) {
       ws = demoWorkspace(`demo-${crypto.randomBytes(3).toString("hex")}`);
       ws.webhookToken = crypto.randomBytes(16).toString("hex");
     } else if (mode === "blank") {
-      const s = z
-        .object({ name: z.string().min(1), industry: z.string(), currency: z.string().length(3), asOfPeriod: z.string().regex(/^\d{4}-\d{2}$/), cashOnHand: z.number(), corporateOverheadMonthly: z.number().min(0), minimumCashFloor: z.number(), engineName: z.string() })
-        .safeParse(req.body.setup);
+      const s = BlankSetupBody.safeParse(req.body.setup);
       if (!s.success) return res.status(400).json({ error: "INVALID_SETUP", errors: s.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`) });
       ws = blankWorkspace(`ws-${crypto.randomBytes(4).toString("hex")}`, s.data, crypto.randomBytes(16).toString("hex"));
     } else if (mode === "import") {
@@ -119,8 +112,6 @@ export function createApp(db: DB, opts: { serveStatic?: string } = {}) {
     return { accepted: accepted.length, rejected, fired };
   };
 
-  const ReadingsBody = z.object({ readings: z.array(ReadingInput).min(1).max(5000), source: z.enum(["manual", "csv"]).default("manual") });
-
   app.post("/api/workspaces/:id/readings", (req, res) => {
     const ws = load(req, res);
     if (!ws) return;
@@ -150,13 +141,6 @@ export function createApp(db: DB, opts: { serveStatic?: string } = {}) {
     const types = typeof req.query.type === "string" ? req.query.type.split(",") : undefined;
     res.json(listEvents(db, ws.id, types));
   });
-
-  const ClientEvent = z.discriminatedUnion("type", [
-    z.object({ type: z.literal("dissent.signal"), payload: z.object({ summary: z.string().min(5), evidence: z.string(), linkedIds: z.array(z.string()), severity: z.number().int().min(1).max(5) }) }),
-    z.object({ type: z.literal("dissent.resolution"), payload: z.object({ signalId: z.number().int(), status: z.enum(["ACTED", "DEFERRED", "DISMISSED"]), rationale: z.string().min(5) }) }),
-    z.object({ type: z.literal("checklist.step"), payload: z.object({ fireEventId: z.number().int(), stepId: z.string(), done: z.boolean(), note: z.string().optional() }) }),
-    z.object({ type: z.literal("trigger.reset"), payload: z.object({ ruleId: z.string(), resetAfterPeriod: z.string().regex(/^\d{4}-\d{2}$/), rationale: z.string().min(5) }) }),
-  ]);
 
   app.post("/api/workspaces/:id/events", (req, res) => {
     const ws = load(req, res);
@@ -256,27 +240,4 @@ export function createApp(db: DB, opts: { serveStatic?: string } = {}) {
     res.status(500).json({ error: "INTERNAL", message: String(err?.message ?? err) });
   });
   return app;
-}
-
-export function ensureDemo(db: DB) {
-  if (listWorkspaces(db).length === 0) {
-    const ws = demoWorkspace();
-    ws.updatedAt = nowIso();
-    putWorkspace(db, ws);
-    appendEvent(db, ws.id, "audit.change", "system", { rationale: "Demo workspace seeded", changes: [] });
-    appendEvent(db, ws.id, "dissent.signal", "Analyst · Growth", {
-      summary: "Organic demo bookings are holding only because SDRs are re-working old MQLs; fresh organic intent is falling faster than the dashboard shows.",
-      evidence: "CRM source report Sep–Nov: share of demos from >90-day-old leads rose from 12% to 31%.",
-      linkedIds: ["SP-CTD", "A-2", "SP-ARR"],
-      severity: 4,
-    });
-    const s2 = appendEvent(db, ws.id, "dissent.signal", "CSM lead · Enterprise", {
-      summary: "Three top-20 accounts asked about reducing seats at renewal after rolling out internal AI copilots.",
-      evidence: "Renewal call notes (accounts redacted), Oct 2026.",
-      linkedIds: ["A-4", "SP-USAGE", "E-ENT"],
-      severity: 3,
-    });
-    appendEvent(db, ws.id, "dissent.resolution", "CRO", { signalId: s2.id, status: "DEFERRED", rationale: "Revisit after Q1 renewals; NRR still above plan." });
-    syncTriggerEvents(db, ws);
-  }
 }

@@ -25,7 +25,16 @@ export class ApiError extends Error {
   }
 }
 
+/** Static demo build (`npm run build:demo`): no server, data lives in memory and resets on reload. */
+export const IS_DEMO = import.meta.env.MODE === "demo";
+
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (import.meta.env.MODE === "demo") {
+    const { handle } = await import("./demo/backend");
+    const r = handle(method, path, body, getActor());
+    if (r.status >= 400) throw new ApiError(r.status, r.body);
+    return r.body as T;
+  }
   const res = await fetch(path, {
     method,
     headers: { "content-type": "application/json", "x-dapp-actor": getActor() },
